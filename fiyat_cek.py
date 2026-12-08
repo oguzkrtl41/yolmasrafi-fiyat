@@ -108,15 +108,27 @@ def main():
         kaynak = "Opet"
     except Exception as e:
         print("Opet tamamen başarısız:", e, file=sys.stderr)
-    if len(iller) < 60:  # eksik ya da hiç yoksa yedek kaynakla tamamla
+    # Eksik il ya da eksik yakıt (Opet LPG vermiyor) varsa yedek kaynakla tamamla
+    if len(iller) < 81 or any("lpg" not in v for v in iller.values()):
         try:
             yedek = hemenhesap()
+            kullanildi = False
             for k, v in yedek.items():
-                iller.setdefault(k, v)
-            if yedek:
+                for kk in ([k, "934"] if k == "34" else [k]):  # İstanbul iki yaka
+                    if kk not in iller:
+                        if kk == "934":
+                            continue
+                        iller[kk] = dict(v); kullanildi = True
+                    else:
+                        for t in ("benzin", "motorin", "lpg"):
+                            if t not in iller[kk] and t in v:
+                                iller[kk][t] = v[t]; kullanildi = True
+            if kullanildi:
                 kaynak = (kaynak + " + " if kaynak else "") + "Hemen Hesap (CC BY 4.0, hemenhesap.com)"
         except Exception as e:
             print("Hemen Hesap başarısız:", e, file=sys.stderr)
+    for v in iller.values():  # "KOCAELİ" -> "Kocaeli"
+        v["ad"] = " ".join(w[:1] + w[1:].replace("I", "ı").replace("İ", "i").lower() for w in v["ad"].split())
     if not iller:
         print("Hiç veri yok, eski dosya korunuyor.", file=sys.stderr)
         sys.exit(0)
