@@ -1,0 +1,26 @@
+name: Akaryakit fiyatlarini guncelle
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"   # 3 saatte bir
+  workflow_dispatch: {}       # elle de calistirilabilir
+
+permissions:
+  contents: write
+
+jobs:
+  guncelle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python fiyat_cek.py
+      - name: Degisiklik varsa kaydet
+        run: |
+          git config user.name "fiyat-botu"
+          git config user.email "fiyat-botu@users.noreply.github.com"
+          git add fiyatlar.json
+          git diff --cached --quiet || git commit -m "Fiyatlar guncellendi"
+          git push
