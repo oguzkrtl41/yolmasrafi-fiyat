@@ -45,10 +45,12 @@ def birinci_sinif(pdf):
         for tablo in sayfa.extract_tables():
             for satir in tablo:
                 hucre = [(c or "").strip() for c in satir]
-                if hucre and hucre[0] == "1" and len(hucre) > 1:
-                    deger = tl(hucre[-1])
-                    if deger:
-                        return deger
+                if hucre and hucre[0].replace("​", "") == "1" and len(hucre) > 1:
+                    # ilk TL biçimli hücre (FSM tablosunda son sütun eski tarife)
+                    for c in hucre[1:]:
+                        if re.fullmatch(r"\d{1,3}(\.\d{3})*,\d{2}\s*₺?", c.replace("​", "").strip()):
+                            return tl(c)
+    return None
     return None
 
 
