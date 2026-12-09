@@ -1,0 +1,127 @@
+{
+ "dosyalar": {
+  "1-15Temmuz-FSM.pdf": {
+   "ozet": "432c81143779b91c",
+   "gecerli": "01/01/2026",
+   "sinif1": 8.75
+  },
+  "10-CukurovaOtoyoluNigde-Mersin-Adana.pdf": {
+   "ozet": "910102a03ca3b2df",
+   "gecerli": null,
+   "sinif1": null
+  },
+  "11-AvrupaOtoyoluMahmutbey-Edirne.pdf": {
+   "ozet": "768a03b042cd8aca",
+   "gecerli": null,
+   "sinif1": null
+  },
+  "12-Gebze-Orhangazi-Izmir.pdf": {
+   "ozet": "006eb48a97e90856",
+   "gecerli": null,
+   "sinif1": null
+  },
+  "13-YSSKuzeyCevreYolu.pdf": {
+   "ozet": "6ad8fa01fad3bf77",
+   "gecerli": null,
+   "sinif1": null
+  },
+  "14-KMOAvrupaKinali-Odayeri.pdf": {
+   "ozet": "b77f767a46564c92",
+   "gecerli": null,
+   "sinif1": null
+  },
+  "15-KMOAnadoluKurtkoy-Akyazi.pdf": {
+   "ozet": "4c6e5e6d3a69055c",
+   "gecerli": null,
+   "sinif1": null
+  },
+  "16-Menemen-Aliaga-Candarli.pdf": {
+   "ozet": "17dd4890bd34c98e",
+   "gecerli": null,
+   "sinif1": null
+  },
+  "17-Ankara-Nigde.pdf": {
+   "ozet": "c734645dca006007",
+   "gecerli": null,
+   "sinif1": null
+  },
+  "18-Malkara-Canakkale.pdf": {
+   "ozet": "5278bbd8ed2ba3f9",
+   "gecerli": null,
+   "sinif1": null
+  },
+  "19-Aydin-Denizli.pdf": {
+   "ozet": "ddd3b41e586af58a",
+   "gecerli": null,
+   "sinif1": null
+  },
+  "2-Osmangazi.pdf": {
+   "ozet": "48a76bc5e4139f6a",
+   "gecerli": "01/07/2026",
+   "sinif1": 1170.0
+  },
+  "20-Cesmeli-KizkalesiTR.pdf": {
+   "ozet": "e188a67985325a05",
+   "gecerli": null,
+   "sinif1": null
+  },
+  "3-YSSKoprusu.pdf": {
+   "ozet": "5e894b657a03c81a",
+   "gecerli": "01/07/2026",
+   "sinif1": 110.0
+  },
+  "4-1915Canakkale.pdf": {
+   "ozet": "e9f623572c7b794f",
+   "gecerli": "01/07/2026",
+   "sinif1": 1170.0
+  },
+  "5-AnadoluOtoyoluCamlica-Akinci.pdf": {
+   "ozet": "ebf4e3d7d082fa4f",
+   "gecerli": null,
+   "sinif1": null
+  },
+  "6-Izmir-Cesme.pdf": {
+   "ozet": "7dbc4c7fd3e0050c",
+   "gecerli": null,
+   "sinif1": null
+  },
+  "7-Izmir-Aydin.pdf": {
+   "ozet": "d5de1b42eef44309",
+   "gecerli": null,
+   "sinif1": null
+  },
+  "8-CukurovaOtoyoluAdana-Gaziantep.pdf": {
+   "ozet": "184330f8137a0bca",
+   "gecerli": null,
+   "sinif1": null
+  },
+  "9-CukurovaOtoyoluGaziantep-Sanliurfa.pdf": {
+   "ozet": "b4cdec4c8b1398c8",
+   "gecerli": null,
+   "sinif1": null
+  }
+ },
+ "kontrol": "2026-12-09 16:55 UTC",
+ "son_degisenler": [
+  "1-15Temmuz-FSM.pdf",
+  "10-CukurovaOtoyoluNigde-Mersin-Adana.pdf",
+  "11-AvrupaOtoyoluMahmutbey-Edirne.pdf",
+  "12-Gebze-Orhangazi-Izmir.pdf",
+  "13-YSSKuzeyCevreYolu.pdf",
+  "14-KMOAvrupaKinali-Odayeri.pdf",
+  "15-KMOAnadoluKurtkoy-Akyazi.pdf",
+  "16-Menemen-Aliaga-Candarli.pdf",
+  "17-Ankara-Nigde.pdf",
+  "18-Malkara-Canakkale.pdf",
+  "19-Aydin-Denizli.pdf",
+  "2-Osmangazi.pdf",
+  "20-Cesmeli-KizkalesiTR.pdf",
+  "3-YSSKoprusu.pdf",
+  "4-1915Canakkale.pdf",
+  "5-AnadoluOtoyoluCamlica-Akinci.pdf",
+  "6-Izmir-Cesme.pdf",
+  "7-Izmir-Aydin.pdf",
+  "8-CukurovaOtoyoluAdana-Gaziantep.pdf",
+  "9-CukurovaOtoyoluGaziantep-Sanliurfa.pdf"
+ ]
+}
