@@ -1,0 +1,29 @@
+name: Kopru ve otoyol ucretlerini kontrol et
+
+on:
+  schedule:
+    - cron: "43 4 * * 1"     # her pazartesi (TR 07:43)
+    - cron: "43 */6 1-3 1,7 *" # 1-3 Ocak ve 1-3 Temmuz'da 6 saatte bir (zam gunleri)
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  kontrol:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests pdfplumber
+      - run: python kgm_cek.py
+      - name: Degisiklik varsa kaydet
+        run: |
+          git config user.name "fiyat-botu"
+          git config user.email "fiyat-botu@users.noreply.github.com"
+          git add -A kgm gecisler.json
+          git diff --cached --quiet || git commit -m "KGM tarifeleri kontrol edildi"
+          git pull --rebase -q || true
+          git push
