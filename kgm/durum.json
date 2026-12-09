@@ -3,7 +3,7 @@
   "1-15Temmuz-FSM.pdf": {
    "ozet": "432c81143779b91c",
    "gecerli": "01/01/2026",
-   "sinif1": 8.75
+   "sinif1": 59.0
   },
   "10-CukurovaOtoyoluNigde-Mersin-Adana.pdf": {
    "ozet": "910102a03ca3b2df",
@@ -101,27 +101,6 @@
    "sinif1": null
   }
  },
- "kontrol": "2026-12-09 16:55 UTC",
- "son_degisenler": [
-  "1-15Temmuz-FSM.pdf",
-  "10-CukurovaOtoyoluNigde-Mersin-Adana.pdf",
-  "11-AvrupaOtoyoluMahmutbey-Edirne.pdf",
-  "12-Gebze-Orhangazi-Izmir.pdf",
-  "13-YSSKuzeyCevreYolu.pdf",
-  "14-KMOAvrupaKinali-Odayeri.pdf",
-  "15-KMOAnadoluKurtkoy-Akyazi.pdf",
-  "16-Menemen-Aliaga-Candarli.pdf",
-  "17-Ankara-Nigde.pdf",
-  "18-Malkara-Canakkale.pdf",
-  "19-Aydin-Denizli.pdf",
-  "2-Osmangazi.pdf",
-  "20-Cesmeli-KizkalesiTR.pdf",
-  "3-YSSKoprusu.pdf",
-  "4-1915Canakkale.pdf",
-  "5-AnadoluOtoyoluCamlica-Akinci.pdf",
-  "6-Izmir-Cesme.pdf",
-  "7-Izmir-Aydin.pdf",
-  "8-CukurovaOtoyoluAdana-Gaziantep.pdf",
-  "9-CukurovaOtoyoluGaziantep-Sanliurfa.pdf"
- ]
+ "kontrol": "2026-12-09 17:02 UTC",
+ "son_degisenler": []
 }
