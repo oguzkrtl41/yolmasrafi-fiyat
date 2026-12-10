@@ -174,6 +174,41 @@ def konum_bul(ad, adaylar, kutu):
     return photon(ad, kutu)
 
 
+def mesafe_km(a, b):
+    import math
+    p1, p2 = math.radians(a[0]), math.radians(b[0])
+    dp = p2 - p1; dl = math.radians(b[1] - a[1])
+    return 2 * 6371 * math.asin(math.sqrt(math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2))
+
+
+def dogrula(istasyonlar, sinir_km=60):
+    """Şüpheli konumları siler: tablodaki komşularından (yol sırası) çok uzak olanlar ve
+    komşusu olmayan başka bir gişeyle aynı noktaya düşenler. Yanlış konum yerine tahmin daha iyidir."""
+    n = len(istasyonlar)
+    nokta = lambda i: (istasyonlar[i]["lat"], istasyonlar[i]["lon"]) if istasyonlar[i]["lat"] is not None else None
+    silinecek = set()
+    for i in range(n):
+        p = nokta(i)
+        if p is None:
+            continue
+        # aynı nokta: yalnız yan yana gişelerde (ör. aynı kavşağın iki yönü) kabul
+        for j in range(n):
+            q = nokta(j)
+            if j != i and q and abs(j - i) > 1 and mesafe_km(p, q) < 0.3:
+                silinecek.add(i)
+        komsular = [nokta(j) for j in (i - 1, i + 1) if 0 <= j < n and nokta(j)]
+        if komsular and min(mesafe_km(p, q) for q in komsular) > sinir_km:
+            silinecek.add(i)
+    for i in silinecek:
+        print("  şüpheli konum silindi:", istasyonlar[i]["ad"], flush=True)
+        istasyonlar[i]["lat"] = None; istasyonlar[i]["lon"] = None
+    return istasyonlar
+
+
+# Elle kontrol edilip yanlış bulunan otomatik eşleşmeler: bunlara konum verilmez (tahmin kullanılır)
+YANLIS_ESLESME = {("kuzey_cevre", "Ağaçlı"), ("avrupa", "KÜÇÜKILIÇLI"), ("izmir_aydin", "TAHTALIÇAY (HAVALİMANI)")}
+
+
 def main(konumsuz=False):
     try:
         eski = json.load(open("gise.json", encoding="utf-8"))
@@ -198,7 +233,9 @@ def main(konumsuz=False):
             istasyonlar = []
             for a in adlar:
                 konum = eski_konum.get((kid, a))
-                if konum is None and not konumsuz:
+                if (kid, a) in YANLIS_ESLESME:
+                    konum = None
+                elif konum is None and not konumsuz:
                     if adaylar is None:
                         adaylar = overpass_adaylar(kutu)
                         print(ad, len(adaylar), "gişe/kavşak adayı", flush=True)
@@ -209,6 +246,10 @@ def main(konumsuz=False):
                     print("  bulunamadı:", a, flush=True)
                 istasyonlar.append({"ad": a, "lat": konum[0] if konum else None, "lon": konum[1] if konum else None,
                                     **({"kopru": kopru(a)} if kopru(a) else {})})
+            for st in istasyonlar:
+                if (kid, st["ad"]) in YANLIS_ESLESME:
+                    st["lat"] = None; st["lon"] = None
+            istasyonlar = dogrula(istasyonlar)
             bulunan = sum(1 for s in istasyonlar if s["lat"] is not None)
             print(f"{kid}: {len(adlar)} gişe, konumu bulunan {bulunan}", flush=True)
             otoyollar.append({"id": kid, "ad": ad, "refler": refler, "istasyonlar": istasyonlar, "ucret": m})
