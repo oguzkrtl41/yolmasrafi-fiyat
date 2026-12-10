@@ -1,0 +1,200 @@
+"""Gişeden gişeye otoyol ücretleri (gise.json).
+
+1) kgm/metin/*.txt (kgm_cek.py'nin PDF'lerden çıkardığı metin) → istasyon listesi + 1. sınıf ücret matrisi
+2) Her gişenin konumu: OpenStreetMap (Overpass) gişe/kavşak adları, bulunamazsa Photon ile adres araması.
+   Konum bulunamayan gişe null kalır; uygulama orada km başı tahmine döner.
+Önceki gise.json'daki konumlar korunur (gereksiz sorgu yapılmaz).
+"""
+import json, os, re, sys, time, unicodedata, urllib.parse
+import requests
+from kgm_matris import oku as kgm_oku
+from yid_matris import oku as yid_oku
+
+BASLIK = {"User-Agent": "YolMasrafi-gise-botu (github.com/oguzkrtl41/yolmasrafi-fiyat)"}
+
+# dosya önekine göre otoyol tanımı: id, ad, OSM ref'leri, arama kutusu (güney, batı, kuzey, doğu), tür
+OTOYOLLAR = [
+    ("5-", "anadolu", "Anadolu Otoyolu", ["O-4"], (40.6, 29.0, 41.1, 32.9), "kgm"),
+    ("6-", "izmir_cesme", "İzmir–Çeşme Otoyolu", ["O-32"], (38.2, 26.2, 38.5, 27.0), "kgm"),
+    ("7-", "izmir_aydin", "İzmir–Aydın Otoyolu", ["O-31"], (37.7, 27.0, 38.5, 27.9), "kgm"),
+    ("8-", "cukurova_adana_gaziantep", "Çukurova Otoyolu (Adana–Gaziantep)", ["O-52", "O-53"], (36.5, 35.3, 37.4, 37.4), "kgm"),
+    ("9-", "cukurova_gaziantep_urfa", "Çukurova Otoyolu (Gaziantep–Şanlıurfa)", ["O-54"], (36.9, 37.3, 37.4, 38.9), "kgm"),
+    ("11-", "avrupa", "Avrupa Otoyolu", ["O-3"], (40.9, 26.5, 41.8, 28.9), "kgm"),
+    ("12-", "gebze_izmir", "İstanbul–İzmir Otoyolu", ["O-5"], (38.4, 27.0, 40.9, 29.6), "yid"),
+    ("13-", "kuzey_cevre", "Kuzey Marmara (YSS ve Kuzey Çevre)", ["O-7"], (41.0, 28.6, 41.3, 29.5), "yid"),
+    ("14-", "kmo_avrupa", "Kuzey Marmara (Kınalı–Odayeri)", ["O-7"], (40.9, 27.9, 41.4, 28.9), "yid"),
+    ("15-", "kmo_anadolu", "Kuzey Marmara (Kurnaköy–Akyazı)", ["O-7"], (40.6, 29.2, 41.1, 30.6), "yid"),
+    ("16-", "menemen_candarli", "Menemen–Aliağa–Çandarlı Otoyolu", ["O-33"], (38.5, 26.7, 39.1, 27.2), "yid"),
+    ("17-", "ankara_nigde", "Ankara–Niğde Otoyolu", ["O-21"], (37.8, 32.7, 40.0, 35.0), "yid"),
+    ("18-", "malkara_canakkale", "Malkara–Çanakkale Otoyolu", ["O-6"], (40.2, 26.3, 41.0, 27.2), "yid"),
+]
+# Ücreti tabloya dahil olan köprüler (istasyon adı → gecisler.json kalemi): uygulama çift saymasın
+KOPRULER = [("osmangazi", "osmangazi"), ("canakkale", "canakkale1915"), ("1915", "canakkale1915")]
+
+
+def norm(s):
+    s = s.replace("I", "ı").replace("İ", "i").lower()
+    s = unicodedata.normalize("NFD", s)
+    s = "".join(c for c in s if unicodedata.category(c) != "Mn").replace("ı", "i")
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def cekirdek(ad):
+    """Gişe adının ayırt edici kelimeleri: 'KINALI (G11)' → ['kinali']"""
+    s = norm(ad)
+    s = re.sub(r"\(.*?\)", " ", s)
+    s = re.sub(r"\bg-?\d+\b", " ", s)
+    s = re.sub(r"\b(alin|gisesi|giseleri|gise|kavsagi|kavsak|giris|cikis|hgs|org\.?|san\.?|osb|yonu|istasyonu)\b", " ", s)
+    s = re.sub(r"[^a-z0-9 ]", " ", s)
+    return [k for k in s.split() if len(k) > 1 and not k.isdigit()]
+
+
+def kopru(ad):
+    n = norm(ad)
+    for anahtar, kalem in KOPRULER:
+        if anahtar in n and "kopru" in n:
+            return kalem
+    return None
+
+
+def tablo_olustur(dosya, tur):
+    if tur == "kgm":
+        tablolar = kgm_oku(dosya)
+        if not tablolar:
+            return None
+        t = max(tablolar, key=lambda x: len(x["istasyonlar"]))
+        adlar = t["istasyonlar"]; n = len(adlar)
+        m = [[None] * n for _ in range(n)]
+        for j, satir in enumerate(t["satirlar"]):
+            for i in range(j):
+                if i < len(satir) - 1:
+                    m[i][j] = m[j][i] = satir[i]
+        return [(adlar, m)]
+    out = []
+    for t in yid_oku(dosya):
+        adlar = t["cikislar"]; n = len(adlar)
+        m = [[None] * n for _ in range(n)]
+        girisler = list(t["girisler"].items())
+        for gi, (gad, degerler) in enumerate(girisler):
+            # giriş adını çıkış listesindeki karşılığıyla eşle (önce isim, olmazsa sıra)
+            gk = cekirdek(gad)
+            aday = [i for i, a in enumerate(adlar) if gk and cekirdek(a)[:1] == gk[:1]]
+            if len(aday) > 1:
+                aday = [i for i in aday if cekirdek(adlar[i]) == gk] or aday[:1]
+            i = aday[0] if aday else (gi if gi < n else None)
+            if i is None:
+                continue
+            for j, v in enumerate(degerler[:n]):
+                if j != i and v:
+                    m[i][j] = v
+        out.append((adlar, m))
+    return out
+
+
+def overpass_adaylar(kutu):
+    g, b, k, d = kutu
+    q = f"""[out:json][timeout:60];
+(
+  node["barrier"="toll_booth"]({g},{b},{k},{d});
+  way["barrier"="toll_booth"]({g},{b},{k},{d});
+  node["highway"="toll_gantry"]({g},{b},{k},{d});
+  node["highway"="motorway_junction"]["name"]({g},{b},{k},{d});
+);
+out center tags;"""
+    for deneme in range(3):
+        try:
+            r = requests.post("https://overpass-api.de/api/interpreter", data={"data": q}, headers=BASLIK, timeout=120)
+            if r.status_code == 200:
+                sonuc = []
+                for e in r.json().get("elements", []):
+                    t = e.get("tags", {})
+                    ad = t.get("name") or t.get("name:tr") or t.get("description") or ""
+                    lat = e.get("lat") or (e.get("center") or {}).get("lat")
+                    lon = e.get("lon") or (e.get("center") or {}).get("lon")
+                    if ad and lat and lon:
+                        oncelik = 2 if t.get("barrier") == "toll_booth" else 1 if t.get("highway") == "toll_gantry" else 0
+                        sonuc.append((ad, lat, lon, oncelik))
+                return sonuc
+        except Exception as e:
+            print("overpass hata:", e)
+        time.sleep(10 * (deneme + 1))
+    return []
+
+
+def photon(ad, kutu):
+    g, b, k, d = kutu
+    try:
+        q = urllib.parse.quote(f"{ad} gişeleri")
+        r = requests.get(f"https://photon.komoot.io/api/?q={q}&limit=5&bbox={b},{g},{d},{k}", headers=BASLIK, timeout=30)
+        for f in r.json().get("features", []):
+            lon, lat = f["geometry"]["coordinates"]
+            if g <= lat <= k and b <= lon <= d:
+                return lat, lon
+    except Exception as e:
+        print("photon hata:", e)
+    return None
+
+
+def konum_bul(ad, adaylar, kutu):
+    ck = cekirdek(ad)
+    if not ck:
+        return None
+    en_iyi = None
+    for (aad, lat, lon, onc) in adaylar:
+        ack = cekirdek(aad)
+        ortak = len(set(ck) & set(ack))
+        if ortak == 0:
+            continue
+        puan = ortak * 10 + onc - abs(len(ack) - len(ck))
+        if en_iyi is None or puan > en_iyi[0]:
+            en_iyi = (puan, lat, lon)
+    if en_iyi:
+        return en_iyi[1], en_iyi[2]
+    return photon(ad, kutu)
+
+
+def main(konumsuz=False):
+    try:
+        eski = json.load(open("gise.json", encoding="utf-8"))
+    except Exception:
+        eski = {"otoyollar": []}
+    eski_konum = {}
+    for o in eski.get("otoyollar", []):
+        for s in o["istasyonlar"]:
+            if s.get("lat") is not None:
+                eski_konum[(o["id"], s["ad"])] = (s["lat"], s["lon"])
+
+    dosyalar = sorted(os.listdir("kgm/metin"))
+    otoyollar = []
+    for onek, oid, ad, refler, kutu, tur in OTOYOLLAR:
+        dosya = next((f for f in dosyalar if f.startswith(onek)), None)
+        if not dosya:
+            continue
+        tablolar = tablo_olustur(os.path.join("kgm/metin", dosya), tur) or []
+        adaylar = None
+        for ti, (adlar, m) in enumerate(tablolar):
+            kid = oid if len(tablolar) == 1 else f"{oid}_{ti + 1}"
+            istasyonlar = []
+            for a in adlar:
+                konum = eski_konum.get((kid, a))
+                if konum is None and not konumsuz:
+                    if adaylar is None:
+                        adaylar = overpass_adaylar(kutu)
+                        print(ad, len(adaylar), "gişe/kavşak adayı")
+                        time.sleep(2)
+                    konum = konum_bul(a, adaylar, kutu)
+                    time.sleep(1)
+                istasyonlar.append({"ad": a, "lat": konum[0] if konum else None, "lon": konum[1] if konum else None,
+                                    **({"kopru": kopru(a)} if kopru(a) else {})})
+            bulunan = sum(1 for s in istasyonlar if s["lat"] is not None)
+            print(f"{kid}: {len(adlar)} gişe, konumu bulunan {bulunan}")
+            otoyollar.append({"id": kid, "ad": ad, "refler": refler, "istasyonlar": istasyonlar, "ucret": m})
+
+    veri = {"surum": 1, "kaynak": "KGM resmi tarifeleri (1. sınıf); gişe konumları OpenStreetMap",
+            "guncelleme": time.strftime("%d.%m.%Y"), "otoyollar": otoyollar}
+    json.dump(veri, open("gise.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    print("gise.json yazıldı:", len(otoyollar), "otoyol")
+
+
+if __name__ == "__main__":
+    main(konumsuz="--konumsuz" in sys.argv)
