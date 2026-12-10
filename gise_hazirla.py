@@ -14,17 +14,17 @@ BASLIK = {"User-Agent": "YolMasrafi-gise-botu (github.com/oguzkrtl41/yolmasrafi-
 
 # dosya önekine göre otoyol tanımı: id, ad, OSM ref'leri, arama kutusu (güney, batı, kuzey, doğu), tür
 OTOYOLLAR = [
-    ("5-", "anadolu", "Anadolu Otoyolu", ["O-4"], (40.6, 29.0, 41.1, 32.9), "kgm"),
-    ("6-", "izmir_cesme", "İzmir–Çeşme Otoyolu", ["O-32"], (38.2, 26.2, 38.5, 27.0), "kgm"),
-    ("7-", "izmir_aydin", "İzmir–Aydın Otoyolu", ["O-31"], (37.7, 27.0, 38.5, 27.9), "kgm"),
-    ("8-", "cukurova_adana_gaziantep", "Çukurova Otoyolu (Adana–Gaziantep)", ["O-52", "O-53"], (36.5, 35.3, 37.4, 37.4), "kgm"),
+    ("5-", "anadolu", "Anadolu Otoyolu", ["O-4"], (39.8, 28.9, 41.2, 33.0), "kgm"),
+    ("6-", "izmir_cesme", "İzmir–Çeşme Otoyolu", ["O-32"], (38.1, 26.1, 38.6, 27.2), "kgm"),
+    ("7-", "izmir_aydin", "İzmir–Aydın Otoyolu", ["O-31"], (37.6, 26.9, 38.6, 28.0), "kgm"),
+    ("8-", "cukurova_adana_gaziantep", "Çukurova Otoyolu (Adana–Gaziantep)", ["O-52", "O-53"], (36.4, 35.2, 37.5, 37.5), "kgm"),
     ("9-", "cukurova_gaziantep_urfa", "Çukurova Otoyolu (Gaziantep–Şanlıurfa)", ["O-54"], (36.9, 37.3, 37.4, 38.9), "kgm"),
-    ("11-", "avrupa", "Avrupa Otoyolu", ["O-3"], (40.9, 26.5, 41.8, 28.9), "kgm"),
+    ("11-", "avrupa", "Avrupa Otoyolu", ["O-3"], (40.8, 26.4, 41.9, 29.0), "kgm"),
     ("12-", "gebze_izmir", "İstanbul–İzmir Otoyolu", ["O-5"], (38.4, 27.0, 40.9, 29.6), "yid"),
-    ("13-", "kuzey_cevre", "Kuzey Marmara (YSS ve Kuzey Çevre)", ["O-7"], (41.0, 28.6, 41.3, 29.5), "yid"),
+    ("13-", "kuzey_cevre", "Kuzey Marmara (YSS ve Kuzey Çevre)", ["O-7"], (40.8, 28.5, 41.4, 29.6), "yid"),
     ("14-", "kmo_avrupa", "Kuzey Marmara (Kınalı–Odayeri)", ["O-7"], (40.9, 27.9, 41.4, 28.9), "yid"),
     ("15-", "kmo_anadolu", "Kuzey Marmara (Kurnaköy–Akyazı)", ["O-7"], (40.6, 29.2, 41.1, 30.6), "yid"),
-    ("16-", "menemen_candarli", "Menemen–Aliağa–Çandarlı Otoyolu", ["O-33"], (38.5, 26.7, 39.1, 27.2), "yid"),
+    ("16-", "menemen_candarli", "Menemen–Aliağa–Çandarlı Otoyolu", ["O-33"], (38.4, 26.5, 39.2, 27.3), "yid"),
     ("17-", "ankara_nigde", "Ankara–Niğde Otoyolu", ["O-21"], (37.8, 32.7, 40.0, 35.0), "yid"),
     ("18-", "malkara_canakkale", "Malkara–Çanakkale Otoyolu", ["O-6"], (40.2, 26.3, 41.0, 27.2), "yid"),
 ]
@@ -123,15 +123,36 @@ out center tags;"""
 
 def photon(ad, kutu):
     g, b, k, d = kutu
-    try:
-        q = urllib.parse.quote(f"{ad} gişeleri")
-        r = requests.get(f"https://photon.komoot.io/api/?q={q}&limit=5&bbox={b},{g},{d},{k}", headers=BASLIK, timeout=30)
-        for f in r.json().get("features", []):
-            lon, lat = f["geometry"]["coordinates"]
-            if g <= lat <= k and b <= lon <= d:
-                return lat, lon
-    except Exception as e:
-        print("photon hata:", e)
+    temiz = re.sub(r"\(.*?\)|\bG-?\d+\b", " ", ad)
+    parantez = re.findall(r"\((.*?)\)", ad)
+    adlar = [temiz.strip()] + [p.strip() for p in parantez if p.strip()]
+    sorgular = []
+    for x in adlar:
+        sorgular += [f"{x} gişeleri", f"{x} gişesi", f"{x} otoyol kavşağı", f"{x} kavşağı", x]
+    for q in sorgular:
+        try:
+            r = requests.get("https://photon.komoot.io/api/", params={"q": q, "limit": 8, "bbox": f"{b},{g},{d},{k}"},
+                             headers=BASLIK, timeout=30)
+            adaylar = []
+            for f in r.json().get("features", []):
+                lon, lat = f["geometry"]["coordinates"]
+                if not (g <= lat <= k and b <= lon <= d):
+                    continue
+                p = f.get("properties", {})
+                tur = (p.get("osm_key", ""), p.get("osm_value", ""))
+                oncelik = 3 if tur[1] in ("toll_booth", "toll_gantry") else 2 if tur[1] == "motorway_junction" else \
+                    1 if tur[0] == "highway" else 0
+                adaylar.append((oncelik, lat, lon))
+            if adaylar:
+                adaylar.sort(key=lambda x: -x[0])
+                # sade ad sorgusunda (son sorgu) sadece yol/gişe sonuçlarını kabul et
+                if q == adlar[-1] and adaylar[0][0] == 0:
+                    continue
+                print(f"  photon: {ad} <- '{q}'", flush=True)
+                return adaylar[0][1], adaylar[0][2]
+        except Exception as e:
+            print("photon hata:", e, flush=True)
+        time.sleep(1)
     return None
 
 
@@ -180,14 +201,16 @@ def main(konumsuz=False):
                 if konum is None and not konumsuz:
                     if adaylar is None:
                         adaylar = overpass_adaylar(kutu)
-                        print(ad, len(adaylar), "gişe/kavşak adayı")
+                        print(ad, len(adaylar), "gişe/kavşak adayı", flush=True)
                         time.sleep(2)
                     konum = konum_bul(a, adaylar, kutu)
                     time.sleep(1)
+                if konum is None:
+                    print("  bulunamadı:", a, flush=True)
                 istasyonlar.append({"ad": a, "lat": konum[0] if konum else None, "lon": konum[1] if konum else None,
                                     **({"kopru": kopru(a)} if kopru(a) else {})})
             bulunan = sum(1 for s in istasyonlar if s["lat"] is not None)
-            print(f"{kid}: {len(adlar)} gişe, konumu bulunan {bulunan}")
+            print(f"{kid}: {len(adlar)} gişe, konumu bulunan {bulunan}", flush=True)
             otoyollar.append({"id": kid, "ad": ad, "refler": refler, "istasyonlar": istasyonlar, "ucret": m})
 
     veri = {"surum": 1, "kaynak": "KGM resmi tarifeleri (1. sınıf); gişe konumları OpenStreetMap",
