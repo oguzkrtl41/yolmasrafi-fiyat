@@ -19,11 +19,13 @@ jobs:
           python-version: "3.12"
       - run: pip install requests pdfplumber
       - run: python kgm_cek.py
+      - name: Gişeden gişeye ücret tablosu ve gişe konumları
+        run: python gise_hazirla.py
       - name: Degisiklik varsa kaydet
         run: |
           git config user.name "fiyat-botu"
           git config user.email "fiyat-botu@users.noreply.github.com"
-          git add -A kgm gecisler.json
+          git add -A kgm gecisler.json gise.json
           git diff --cached --quiet || git commit -m "KGM tarifeleri kontrol edildi"
           git pull --rebase -q || true
           git push
