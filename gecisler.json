@@ -6,26 +6,26 @@
   {
    "id": "fsm_15temmuz",
    "ad": "15 Temmuz / FSM Köprüsü",
-   "ucret": 59.0,
-   "tarife": "01/01/2026"
+   "ucret": 75.0,
+   "tarife": "01/01/2027"
   },
   {
    "id": "yss",
    "ad": "Yavuz Sultan Selim Köprüsü",
-   "ucret": 110.0,
-   "tarife": "01/07/2026"
+   "ucret": 125.0,
+   "tarife": "01/01/2027"
   },
   {
    "id": "osmangazi",
    "ad": "Osmangazi Köprüsü",
-   "ucret": 1170.0,
-   "tarife": "01/07/2026"
+   "ucret": 1290.0,
+   "tarife": "01/01/2027"
   },
   {
    "id": "canakkale1915",
    "ad": "1915 Çanakkale Köprüsü",
-   "ucret": 1170.0,
-   "tarife": "01/07/2026"
+   "ucret": 1290.0,
+   "tarife": "01/01/2027"
   },
   {
    "id": "malkara_canakkale",
@@ -185,5 +185,5 @@
    "tarife": "01/01/2026"
   }
  ],
- "kontrol": "2026-12-10 06:38 UTC"
+ "kontrol": "2027-01-01 01:53 UTC"
 }
